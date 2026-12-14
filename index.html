@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الذهب">
+<meta name="theme-color" content="#16120a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>متنبئ أسعار الذهب</title>
+<meta name="claude:search" content="صفحة عربية تفاعلية للتنبؤ بأسعار الذهب لأسبوع وشهر وحتى 12 شهراً. تعرض السعر الحالي ورسماً بيانياً للتاريخ والتوقع مع نطاق الثقة، وتحسب السعر بالدولار للأونصة وبالدينار الكويتي والجنيه المصري للجرام حسب العيار، مع سعر الفائدة الأمريكية ومواعيد قرارات الفيدرالي القادمة. تشبه لوحة تحليل أسواق السلع.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f1,#16120a);--ink:light-dark(#1d1809,#f4ecd8);--mut:light-dark(#6b6251,#b3a88f);--gold:light-dark(#a87a00,#e6b422);--band:light-dark(#f1e3b8,#2c2412);--card:light-dark(#fff,#201a0e);--line:light-dark(#e4dccb,#3a3120);--up:light-dark(#0b7a4b,#3fcf8e);--dn:light-dark(#c0362c,#ff7b6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,Tahoma,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;margin:0}h2{font-size:22px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);padding:calc(28px + env(safe-area-inset-top)) 0 22px}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+header h1{font-size:clamp(30px,5vw,48px);font-weight:800}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:end}
+.now{font-size:clamp(36px,7vw,64px);font-weight:800;color:var(--gold);line-height:1}
+.sub{color:var(--mut);font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#16120a;font-weight:700}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header>
+ <div class="wrap hero">
+  <div>
+   <h1>متنبئ أسعار الذهب</h1>
+   <p class="sub">توقعات لأسبوع وشهر وحتى 12 شهراً، من ثلاثة نماذج مع نطاق ثقة</p>
+   <div class="now num" id="now">—</div>
+   <div class="sub" id="nowSub">السعر الحالي</div>
+  </div>
+  <div>
+   <div class="ctl">
+    <div class="seg" id="cur" role="group" aria-label="العملة">
+     <button data-c="usd" aria-pressed="true">دولار / أونصة</button>
+     <button data-c="kwd" aria-pressed="false">دينار / جرام</button>
+     <button data-c="egp" aria-pressed="false">جنيه / جرام</button>
+    </div>
+   </div>
+   <div class="ctl">
+    <div class="seg" id="kar" role="group" aria-label="العيار">
+     <button data-k="24" aria-pressed="true">24</button>
+     <button data-k="22" aria-pressed="false">22</button>
+     <button data-k="21" aria-pressed="false">21</button>
+     <button data-k="18" aria-pressed="false">18</button>
+    </div>
+    <span class="sub" style="align-self:center" id="karNote">العيار يؤثر على سعر الجرام فقط</span>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+.alerts{display:grid;gap:10px;margin-top:18px}
+.al{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:12px;padding:12px 16px;background:var(--gold);color:#16120a;font-weight:700}
+.al.rem{background:var(--card);color:var(--ink);border:2px solid var(--gold)}
+.al button{min-height:44px;border:0;border-radius:10px;padding:0 16px;background:#16120a;color:#f4ecd8;cursor:pointer;font-weight:700}
+</style>
+<section class="wrap"><div class="alerts" id="alerts" role="status" aria-live="polite"></div></section>
+
+<style>
+.hz{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:22px 0}
+.hz div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.hz b{display:block;font-size:clamp(18px,2.4vw,26px)}
+.hz small{display:block;color:var(--mut);font-size:13px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+@media(max-width:760px){.hz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="wrap">
+ <div class="hz" id="hz"></div>
+</section>
+
+<style>
+.fed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:22px}
+.rate{font-size:clamp(34px,6vw,54px);font-weight:800;line-height:1}
+.dl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.dl li{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+.dl li.nx{border-color:var(--gold);background:var(--band);font-weight:700}
+.dl li.off{color:var(--mut)}
+@media(max-width:760px){.fed{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap">
+ <div class="fed">
+  <div>
+   <h2>الفائدة الأمريكية</h2>
+   <div class="rate num" id="fRate"></div>
+   <p class="sub" id="fLast" style="margin:6px 0"></p>
+   <p id="fNext" style="margin:10px 0 0;font-weight:700"></p>
+   <p class="sub" style="margin:6px 0 0">رفع الفائدة يضغط عادة على الذهب، وخفضها يدعمه. البيانات تتحدّث أسبوعياً، وإذا تغيّرت الفائدة يظهر لك تنبيه أعلى الصفحة عند فتحها.</p>
+  </div>
+  <div>
+   <h2>مواعيد القرارات في 2027 (بتوقيت الكويت)</h2>
+   <ul class="dl" id="fDates"></ul>
+  </div>
+ </div>
+</section>
+
+<style>
+.chart{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+#svg{width:100%;height:340px;display:block}
+.key{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mut);margin-top:8px}
+.key i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-inline-end:6px}
+</style>
+<section class="wrap">
+ <div class="chart">
+  <h2>آخر 3 سنوات والتوقع للـ12 شهراً القادمة</h2>
+  <svg id="svg" role="img" aria-label="رسم بياني لسعر الذهب والتوقع"></svg>
+  <div class="key">
+   <span><i style="background:var(--ink)"></i>السعر الفعلي (متوسط شهري)</span>
+   <span><i style="background:var(--gold)"></i>التوقع المجمّع</span>
+   <span><i style="background:var(--band);height:10px"></i>نطاق ثقة 80%</span>
+  </div>
+ </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin:22px auto}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start}
+th{color:var(--mut);font-weight:600;font-size:13px}
+label{display:block;font-size:14px;color:var(--mut);margin-top:10px}
+input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:6px 10px;direction:ltr;text-align:right}
+.btn{min-height:44px;border:0;border-radius:10px;background:var(--gold);color:#16120a;font-weight:700;padding:0 16px;cursor:pointer;margin-top:14px;width:100%}
+#st{font-size:13px;color:var(--mut);margin-top:8px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap two">
+ <div class="box">
+  <h2>رأي كل نموذج</h2>
+  <div style="overflow-x:auto"><table id="tbl"></table></div>
+  <p class="sub" style="margin-bottom:0">
+   <b>اتجاه مخمّد (Holt):</b> يتابع الاتجاه الأخير ويُضعفه تدريجياً، ومعاملاته تُختار تلقائياً بأقل خطأ على البيانات.<br>
+   <b>انحدار خطي:</b> اتجاه آخر 24 شهراً بمقياس لوغاريتمي.<br>
+   <b>مسار المحللين:</b> يتجه نحو 4,650$ بعد 12 شهراً (متوسط استطلاع رويترز لعام 2027 وهدف جولدمان ساكس لنهاية 2027).<br>
+   <b>المجمّع:</b> متوسط الثلاثة، ونطاق الثقة من تذبذب آخر 36 شهراً.
+  </p>
+ </div>
+ <div class="box">
+  <h2>البيانات الحالية</h2>
+  <label for="pIn">سعر الأونصة الآن بالدولار</label>
+  <input id="pIn" type="number" step="0.1" inputmode="decimal">
+  <label for="kIn">الدولار بالدينار الكويتي</label>
+  <input id="kIn" type="number" step="0.0001" inputmode="decimal">
+  <label for="eIn">الدولار بالجنيه المصري</label>
+  <input id="eIn" type="number" step="0.01" inputmode="decimal">
+  <button class="btn" id="live">تحديث الآن</button>
+  <div id="st"></div>
+ </div>
+</section>
+
+<style>
+footer{background:var(--band);padding:18px 0 calc(18px + env(safe-area-inset-bottom));font-size:14px;color:var(--mut)}
+</style>
+<footer>
+ <div class="wrap">
+  البيانات التاريخية متوسطات شهرية تقريبية للأونصة بالدولار (2026 من goldtrackusa.com، والسنوات السابقة تقريبية). القيم الافتراضية مسجلة يوم 14 ديسمبر 2026: الأونصة 3,691$، الدولار 0.310 دينار و54.0 جنيه. سعر الجرام هنا خام بدون مصنعية أو ضريبة.
+  هذه نماذج إحصائية وليست نصيحة استثمارية؛ الذهب قد يتحرك بعيداً عن أي توقع بسبب الفائدة والدولار والأحداث السياسية.
+ </div>
+</footer>
+
+<script>
+{
+const OZ=31.1035;
+// متوسطات شهرية تقريبية من يناير 2020
+const H=[1560,1597,1592,1683,1715,1732,1846,1968,1922,1900,1866,1858,
+1867,1808,1718,1760,1850,1834,1807,1785,1776,1777,1821,1790,
+1817,1856,1948,1937,1849,1837,1733,1765,1681,1664,1726,1798,
+1898,1855,1912,2000,1992,1942,1951,1918,1916,1916,1985,2031,
+2034,2023,2158,2331,2351,2326,2398,2470,2571,2690,2651,2648,
+2709,2895,2983,3193,3288,3352,3340,3367,3665,4050,4090,4290,
+4744,5020,4862,4724,4588,4238,4074,4410,4325,4106,3830];
+const START=[2020,0];
+const AN=4650;
+const S={p:3691.1,kwd:0.310,egp:54.0,c:'usd',k:24};
+try{const s=JSON.parse(localStorage.getItem('goldfc')||'{}');Object.assign(S,s)}catch(e){}
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem('goldfc',JSON.stringify(S))}catch(e){}};
+
+function series(){return H.concat([S.p])}
+function holt(lg){
+ let best=null;
+ for(let a=.1;a<.95;a+=.1)for(let b=.05;b<.55;b+=.05)for(const f of [.8,.85,.9,.95,.98]){
+  let L=lg[0],T=lg[1]-lg[0],e=0;
+  for(let i=1;i<lg.length;i++){const p=L+f*T;e+=(lg[i]-p)**2;const nL=a*lg[i]+(1-a)*(L+f*T);T=b*(nL-L)+(1-b)*f*T;L=nL}
+  if(!best||e<best.e)best={e,L,T,f}
+ }
+ return h=>best.L+best.T*best.f*(1-best.f**h)/(1-best.f);
+}
+function lin(lg){
+ const y=lg.slice(-24),n=y.length,mx=(n-1)/2,my=y.reduce((s,v)=>s+v,0)/n;
+ let sxy=0,sxx=0;y.forEach((v,i)=>{sxy+=(i-mx)*(v-my);sxx+=(i-mx)**2});
+ const sl=sxy/sxx,last=lg[lg.length-1];
+ return h=>last+sl*h;
+}
+function sigma(lg){
+ const r=[];for(let i=lg.length-36;i<lg.length;i++)r.push(lg[i]-lg[i-1]);
+ const m=r.reduce((s,v)=>s+v,0)/r.length;
+ return Math.sqrt(r.reduce((s,v)=>s+(v-m)**2,0)/(r.length-1));
+}
+function models(){
+ const lg=series().map(Math.log),last=lg[lg.length-1];
+ const m1=holt(lg),m2=lin(lg),m3=h=>last+(Math.log(AN)-last)*Math.min(h,12)/12;
+ const sd=sigma(lg);
+ const ens=h=>(m1(h)+m2(h)+m3(h))/3;
+ return {m1,m2,m3,ens,sd,last};
+}
+function conv(usdOz){
+ if(S.c==='usd')return usdOz;
+ const g=usdOz/OZ*S.k/24;
+ return S.c==='kwd'?g*S.kwd:g*S.egp;
+}
+const unit=()=>S.c==='usd'?'$ / أونصة':S.c==='kwd'?'د.ك / جرام عيار '+S.k:'ج.م / جرام عيار '+S.k;
+function fmt(v){
+ const d=S.c==='kwd'?3:S.c==='usd'?0:0;
+ return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+const HZ=[[.25,'بعد أسبوع'],[1,'بعد شهر'],[3,'بعد 3 أشهر'],[6,'بعد 6 أشهر'],[12,'بعد 12 شهراً']];
+
+function render(){
+ const M=models(),now=conv(S.p);
+ $('now').textContent=fmt(now);
+ $('nowSub').textContent='السعر الحالي — '+unit();
+ $('karNote').style.visibility=S.c==='usd'?'visible':'hidden';
+ $('hz').innerHTML=HZ.map(([h,t])=>{
+  const v=conv(Math.exp(M.ens(h))),ch=(v/now-1)*100,z=1.2816*M.sd*Math.sqrt(h);
+  const lo=conv(Math.exp(M.ens(h)-z)),hi=conv(Math.exp(M.ens(h)+z));
+  return `<div><small>${t}</small><b class="num">${fmt(v)}</b><small class="${ch>=0?'up':'dn'} num">${ch>=0?'▲ +':'▼ '}${ch.toFixed(1)}%</small><small>بين <span class="num">${fmt(lo)}</span> و <span class="num">${fmt(hi)}</span></small></div>`
+ }).join('');
+ const rows=[['اتجاه مخمّد',M.m1],['انحدار خطي',M.m2],['مسار المحللين',M.m3],['المجمّع',M.ens]];
+ $('tbl').innerHTML='<thead><tr><th>النموذج</th>'+HZ.slice(1).map(x=>`<th>${x[1].replace('بعد ','')}</th>`).join('')+'</tr></thead><tbody>'+
+  rows.map(([n,f],i)=>`<tr${i===3?' style="font-weight:700;color:var(--gold)"':''}><td>${n}</td>`+HZ.slice(1).map(([h])=>`<td class="num">${fmt(conv(Math.exp(f(h))))}</td>`).join('')+'</tr>').join('')+'</tbody>';
+ $('pIn').value=S.p;$('kIn').value=S.kwd;$('eIn').value=S.egp;
+ for(const b of document.querySelectorAll('#cur button'))b.setAttribute('aria-pressed',b.dataset.c===S.c);
+ for(const b of document.querySelectorAll('#kar button'))b.setAttribute('aria-pressed',+b.dataset.k===S.k);
+ draw();
+}
+
+const svg=$('svg');
+function draw(){
+ const M=models(),all=series(),W=svg.clientWidth||600,Hh=340,pl=8,pr=62,pt=14,pb=30;
+ const hist=all.slice(-37).map(conv),n=hist.length,F=12;
+ const fc=[],lo=[],hi=[];
+ for(let h=0;h<=F;h++){const z=1.2816*M.sd*Math.sqrt(h);fc.push(conv(Math.exp(M.ens(h))));lo.push(conv(Math.exp(M.ens(h)-z)));hi.push(conv(Math.exp(M.ens(h)+z)))}
+ const vals=hist.concat(lo,hi),mn=Math.min(...vals)*.95,mx=Math.max(...vals)*1.03;
+ const tot=n-1+F;
+ // RTL: الزمن يتقدم من اليمين لليسار
+ const X=i=>W-pr-(i/tot)*(W-pl-pr),Y=v=>pt+(1-(v-mn)/(mx-mn))*(Hh-pt-pb);
+ const path=a=>a.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');
+ const o=n-1;
+ const band=path(hi.map((v,h)=>[X(o+h),Y(v)]))+path(lo.map((v,h)=>[X(o+h),Y(v)]).reverse()).replace('M','L')+'Z';
+ let g='';
+ const step=(mx-mn)/4;
+ for(let i=0;i<=4;i++){const v=mn+step*i;g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${W-pr+6}" y="${Y(v)+4}" font-size="12" fill="var(--mut)" text-anchor="start">${fmt(v)}</text>`}
+ const sy=START[0],sm=START[1],first=all.length-37;
+ for(let i=0;i<=tot;i++){const ab=first+i,m=(sm+ab)%12;if(m===0){const yr=sy+Math.floor((sm+ab)/12);g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${pt}" y2="${Hh-pb}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${X(i)}" y="${Hh-8}" font-size="12" fill="var(--mut)" text-anchor="middle">${yr}</text>`}}
+ g+=`<path d="${band}" fill="var(--band)" opacity=".9"/>`;
+ g+=`<path d="${path(hist.map((v,i)=>[X(i),Y(v)]))}" fill="none" stroke="var(--ink)" stroke-width="2.2"/>`;
+ g+=`<path d="${path(fc.map((v,h)=>[X(o+h),Y(v)]))}" fill="none" stroke="var(--gold)" stroke-width="3" stroke-dasharray="7 5"/>`;
+ g+=`<circle cx="${X(o)}" cy="${Y(hist[o])}" r="5" fill="var(--gold)"/>`;
+ g+=`<text x="${X(o+F)}" y="${Y(fc[F])-10}" font-size="13" font-weight="700" fill="var(--gold)" text-anchor="start">${fmt(fc[F])}</text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+$('cur').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.c=b.dataset.c;save();render()});
+$('kar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.k=+b.dataset.k;save();render()});
+for(const [id,key] of [['pIn','p'],['kIn','kwd'],['eIn','egp']])$(id).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(v>0){S[key]=v;save();render()}});
+
+let busy=false,lastRun=0;
+async function refresh(){
+ if(busy)return;busy=true;lastRun=Date.now();
+ const st=$('st');st.textContent='جاري التحديث...';let ok=[];
+ try{const r=await fetch('https://api.gold-api.com/price/XAU',{cache:'no-store'});const j=await r.json();if(j.price>0){S.p=+(+j.price).toFixed(1);ok.push('سعر الذهب')}}catch(e){}
+ try{const r=await fetch('https://open.er-api.com/v6/latest/USD',{cache:'no-store'});const j=await r.json();if(j.rates){S.kwd=+j.rates.KWD.toFixed(4);S.egp=+j.rates.EGP.toFixed(2);ok.push('أسعار الصرف')}}catch(e){}
+ try{const r=await fetch('fed.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.lo>=0&&j.hi>0&&Array.isArray(j.dates)){Object.assign(FED,j);ok.push('الفائدة')}}catch(e){}
+ save();render();fed();busy=false;
+ S.at=ok.length?new Date().toLocaleString('ar',{timeZone:'Asia/Kuwait',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}):S.at;save();
+ st.textContent=ok.length?'آخر تحديث: '+S.at+' ('+ok.join('، ')+')':'لا يوجد اتصال بالإنترنت — المعروض آخر أسعار محفوظة'+(S.at?' ('+S.at+')':'')+'.';
+}
+$('live').addEventListener('click',refresh);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastRun>6e4)refresh()});
+
+// بيانات الفيدرالي — آخر تحديث 14 ديسمبر 2026
+let FED={lo:4.00,hi:4.25,last:'9 ديسمبر 2026',move:'رفع 0.25%',upd:'14 ديسمبر 2026',
+ // وقت الإعلان 2:00 ظهراً بتوقيت نيويورك
+ dates:[['2027-01-27T19:00:00Z',1],['2027-03-17T18:00:00Z',1],['2027-04-28T18:00:00Z',1],['2027-06-09T18:00:00Z',1],['2027-07-28T18:00:00Z',1],['2027-09-15T18:00:00Z',1],['2027-10-27T18:00:00Z',0],['2027-11-17T19:00:00Z',1]]};
+function fed(){
+ $('fRate').textContent=FED.lo.toFixed(2)+'% – '+FED.hi.toFixed(2)+'%';
+ $('fLast').textContent='آخر قرار: '+FED.move+' في '+FED.last;
+ const now=Date.now();let nx=-1;
+ FED.dates.forEach((d,i)=>{if(nx<0&&d[1]&&Date.parse(d[0])>now)nx=i});
+ const kw=t=>new Date(t).toLocaleString('ar',{timeZone:'Asia/Kuwait',weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
+ if(nx>=0){const days=Math.ceil((Date.parse(FED.dates[nx][0])-now)/864e5);$('fNext').textContent='القرار القادم: '+kw(FED.dates[nx][0])+' — بعد '+days+' يوم'}
+ $('fDates').innerHTML=FED.dates.map((d,i)=>`<li class="${i===nx?'nx':''}${d[1]?'':' off'}">${kw(d[0])}${d[1]?'':'<br><small>اجتماع استراتيجية بدون قرار</small>'}</li>`).join('');
+ $('fLast').textContent+=' — آخر تحديث للبيانات: '+FED.upd;
+ // التنبيهات داخل الصفحة
+ const box=$('alerts');box.textContent='';const cur={lo:FED.lo,hi:FED.hi,last:FED.last};let seen=null;
+ try{seen=JSON.parse(localStorage.getItem('goldfed'))}catch(e){}
+ const keep=()=>{try{localStorage.setItem('goldfed',JSON.stringify(cur))}catch(e){}};
+ const add=(cls,txt,btn)=>{const d=document.createElement('div');d.className='al '+cls;const s=document.createElement('span');s.textContent=txt;d.append(s);if(btn){const b=document.createElement('button');b.textContent='تم، فهمت';b.onclick=()=>{btn();d.remove()};d.append(b)}box.append(d)};
+ if(!seen)keep();
+ else if(seen.lo!==cur.lo||seen.hi!==cur.hi||seen.last!==cur.last){
+  const was=seen.lo.toFixed(2)+'% – '+seen.hi.toFixed(2)+'%';
+  add('','🔔 قرار جديد من الفيدرالي: '+FED.move+' في '+FED.last+'. الفائدة الآن '+$('fRate').textContent+' بعد أن كانت '+was+'.',keep);
+ }
+ if(nx>=0){
+  const t=Date.parse(FED.dates[nx][0]),days=(t-now)/864e5;
+  const today=new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Kuwait'})===new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kuwait'});
+  if(today)add('rem','⏰ قرار الفائدة اليوم '+kw(t)+' بتوقيت الكويت.');
+  else if(days<=7)add('rem','⏰ تذكير: قرار الفائدة بعد '+Math.ceil(days)+' أيام — '+kw(t)+' بتوقيت الكويت.');
+ }
+}
+fed();
+render();
+refresh();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
